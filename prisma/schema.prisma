@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Campaign {
+  id                       String   @id @default(uuid())
+  name                     String
+  status                   String   @default("created") // created | processing | paused | completed | failed
+  currentStage             String   @default("import")  // import | clean | company_fit | title_fit | finalize | completed
+  icpFileName              String   @default("")
+  csvFileName              String   @default("")
+  icpText                  String   @default("")
+  companyFitPrompt         String   @default("")
+  titleFitPrompt           String   @default("")
+  totalImported            Int      @default(0)
+  parseErrors              Int      @default(0)
+  droppedBlankEmail        Int      @default(0)
+  droppedMalformedEmail    Int      @default(0)
+  droppedDuplicateEmail    Int      @default(0)
+  remainingAfterPreprocess Int      @default(0)
+  companyFitCount          Int      @default(0)
+  companyNoFitCount        Int      @default(0)
+  titleFitCount            Int      @default(0)
+  titleNoFitCount          Int      @default(0)
+  droppedPersonalEmail     Int      @default(0)
+  droppedDomainMismatch    Int      @default(0)
+  finalQualifiedCount      Int      @default(0)
+  errorMessage             String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  leads Lead[]
+}
+
+model Lead {
+  id                   String   @id @default(uuid())
+  campaignId           String
+  rowIndex             Int
+  email                String   @default("")
+  firstName            String   @default("")
+  lastName             String   @default("")
+  fullName             String   @default("")
+  cleanedFirstName     String   @default("")
+  title                String   @default("")
+  companyName          String   @default("")
+  cleanedCompanyName   String   @default("")
+  companyDomain        String   @default("")
+  companyWebsite       String   @default("")
+  companyIndustry      String   @default("")
+  companyEmployeeCount String   @default("")
+  companyLocation      String   @default("")
+  companyDescription   String   @default("")
+  preprocessStatus     String   @default("passed") // passed | dropped_blank | dropped_malformed | dropped_duplicate
+  companyFit           String   @default("pending") // pending | fit | no_fit | skipped
+  companyFitReason     String?
+  titleFit             String   @default("pending") // pending | fit | no_fit | skipped
+  titleFitReason       String?
+  postFitStatus        String   @default("pending") // pending | passed | dropped_personal_email | dropped_domain_mismatch | skipped
+  finalQualified       Boolean  @default(false)
+  createdAt            DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([campaignId, preprocessStatus])
+  @@index([campaignId, companyFit])
+  @@index([campaignId, titleFit])
+  @@index([campaignId, finalQualified])
+}
+
